@@ -59,5 +59,11 @@ class PowTest(unittest.TestCase):
         self.assertAlmostEqual(pow(-1, 1/3), 0.5 + 0.8660254037844386j)
         self.assertAlmostEqual((-1)**(1/3), 0.5 + 0.8660254037844386j)
 
+    def test_pow_mod_zero(self):
+        for args in [(2, 3, 0), (2**100, 3, 0), (True, 3, 0)]:
+            with self.assertRaises(ValueError) as cm:
+                pow(*args)
+            self.assertEqual(str(cm.exception), "pow() 3rd argument cannot be 0")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

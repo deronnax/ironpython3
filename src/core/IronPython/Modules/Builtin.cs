@@ -1152,7 +1152,7 @@ Noteworthy: None is the `nil' object; Ellipsis represents `...' in slices.";
             try {
                 return PythonOps.PowerMod(context, x, y, z);
             } catch (DivideByZeroException) {
-                throw PythonOps.ValueError("3rd argument cannot be 0");
+                throw PythonOps.ValueError("pow() 3rd argument cannot be 0");
             }
         }
 
