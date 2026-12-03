@@ -351,7 +351,13 @@ namespace IronPython.Runtime.Exceptions {
                 if (string.IsNullOrEmpty(stringMessage)) {
                     stringMessage = _type.Name;
                 }
-                System.Exception newExcep = _type._makeException(stringMessage, innerException);
+                // A user defined type uses the CLR exception of its closest builtin base, so that
+                // e.g. a subclass of AttributeError is also caught by CLR code handling AttributeError.
+                var makeException = _type.ResolutionOrder
+                    .Select(t => t._makeException)
+                    .FirstOrDefault(m => m != PythonType.DefaultMakeException) ?? PythonType.DefaultMakeException;
+
+                System.Exception newExcep = makeException(stringMessage, innerException);
                 newExcep.SetPythonException(this);
 
                 Interlocked.CompareExchange(ref _clrException, newExcep, null);

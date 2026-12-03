@@ -1121,4 +1121,39 @@ finally:
                 self.assertIs(e.__context__, b)
                 self.assertIsNone(b.__context__)
 
+    def test_derived_builtin_exceptions_in_protocols(self):
+        # the runtime handles a subclass of a builtin exception like the builtin exception itself
+        class MyAttributeError(AttributeError): pass
+        class MyIndexError(IndexError): pass
+        class MyStopIteration(StopIteration): pass
+        class MyKeyError(KeyError): pass
+
+        def fail(exc):
+            def f(*args): raise exc
+            return f
+
+        for exc in (MyAttributeError, type('MySubSubError', (MyAttributeError,), {})):
+            for ns in ({'x': property(fail(exc))}, {'__getattr__': fail(exc)}, {'__getattribute__': fail(exc)}):
+                o = type('C', (), ns)()
+                self.assertFalse(hasattr(o, 'x'))
+                self.assertEqual(getattr(o, 'x', 'default'), 'default')
+                self.assertRaises(exc, getattr, o, 'x')
+
+        class Iterator:
+            def __iter__(self): return self
+            __next__ = fail(MyStopIteration)
+        self.assertEqual(list(Iterator()), [])
+        self.assertEqual(next(Iterator(), 'default'), 'default')
+
+        class Sequence:
+            def __getitem__(self, index):
+                if index < 2: return index
+                raise MyIndexError
+        self.assertEqual(list(Sequence()), [0, 1])
+        self.assertNotIn(5, Sequence())
+
+        class Dict(dict):
+            __missing__ = fail(MyKeyError)
+        self.assertEqual(Dict().get(1, 'default'), 'default')
+
 run_test(__name__)
