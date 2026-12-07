@@ -630,19 +630,22 @@ namespace IronPython.Modules {
                 return PythonOps.MultiplySequence(MultiplyWorker, self, count, false);
             }
 
+            [return: MaybeNotImplemented]
             public static object operator *([NotNone] deque self, object count) {
                 if (Converter.TryConvertToIndex(count, out int index)) {
                     return self * index;
                 }
-                throw PythonOps.TypeErrorForUnIndexableObject(count);
+
+                return NotImplementedType.Value; // gives the right operand the chance to handle it
             }
 
+            [return: MaybeNotImplemented]
             public static object operator *(object count, [NotNone] deque self) {
                 if (Converter.TryConvertToIndex(count, out int index)) {
                     return index * self;
                 }
 
-                throw PythonOps.TypeErrorForUnIndexableObject(count);
+                return NotImplementedType.Value;
             }
 
             #endregion

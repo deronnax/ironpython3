@@ -87,5 +87,25 @@ class DequeTest(IronPythonTestCase):
         self.assertIsNot(original, copy_instance)
         self.assertIsInstance(copy_instance, deque)
 
+    def test_multiply_reflected(self):
+        # the right operand has the chance to handle a count that is not an integer
+        class RMul:
+            def __rmul__(self, other): return ('rmul', type(other).__name__)
+        class Mul:
+            def __mul__(self, other): return ('mul', type(other).__name__)
+        class Index:
+            def __index__(self): return 2
+
+        d = deque([1, 2])
+        self.assertEqual(d * RMul(), ('rmul', 'deque'))
+        self.assertEqual(Mul() * d, ('mul', 'deque'))
+        self.assertEqual(list(d * Index()), [1, 2, 1, 2])
+        self.assertEqual(list(Index() * d), [1, 2, 1, 2])
+        self.assertEqual(list(d * 2), [1, 2, 1, 2])
+        for count in (1.5, None, 'a', d):
+            with self.assertRaises(TypeError):
+                d * count
+            with self.assertRaises(TypeError):
+                count * d
 
 run_test(__name__)
