@@ -19,6 +19,43 @@ class bad_str(object):
         raise TestException('booh')
 
 class StrFormatTest(IronPythonTestCase):
+    def test_unused_argument_of_subclass(self):
+        # an argument that is not used is an error, unless it is a mapping; a subclass of tuple, str, bytes
+        # or bytearray is never a mapping even though it has __getitem__
+        class Tuple(tuple): pass
+        class Str(str): pass
+        class Bytes(bytes): pass
+        class ByteArray(bytearray): pass
+        class Dict(dict): pass
+        class Mapping:
+            def __getitem__(self, key): return 'value of ' + key
+
+        for argument in (Tuple((1,)), Str('x'), Bytes(b'x'), ByteArray(b'x')):
+            with self.assertRaises(TypeError):
+                b'ab' % argument
+        for argument in (Tuple((1,)), Str('x')):
+            with self.assertRaises(TypeError):
+                'ab' % argument
+
+        # they are formatted when they are used
+        self.assertEqual(b'a%sb' % Bytes(b'x'), b'axb')
+        self.assertEqual(b'a%sb' % ByteArray(b'x'), b'axb')
+        self.assertEqual('a%sb' % Str('x'), 'axb')
+        self.assertEqual('a%sb' % Tuple((1,)), 'a1b')
+        self.assertEqual(b'a%db%db' % Tuple((1, 2)), b'a1b2b')
+
+        # a mapping is not an unused argument
+        for argument in (Dict(key='v'), Mapping()):
+            self.assertEqual('ab' % argument, 'ab')
+            self.assertEqual(b'ab' % argument, b'ab')
+        self.assertEqual('a%(key)sb' % Dict(key='v'), 'avb')
+        self.assertEqual('a%(key)sb' % Mapping(), 'avalue of keyb')
+
+        # but a string is not a mapping that can be looked up
+        for argument in (Str('x'), Bytes(b'x')):
+            with self.assertRaises(TypeError):
+                '%(key)s' % argument if isinstance(argument, str) else b'%(key)s' % argument
+
 
     def setUp(self):
         super().setUp()

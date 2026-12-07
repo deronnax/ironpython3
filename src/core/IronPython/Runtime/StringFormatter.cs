@@ -358,7 +358,7 @@ namespace IronPython.Runtime {
                     return res;
                 }
             } else {
-                if (PythonOps.IsMappingType(DefaultContext.Default, _data)) {
+                if (IsMapping()) {
                     return PythonOps.GetIndex(_context, _data, key);
                 }
 
@@ -445,8 +445,16 @@ namespace IronPython.Runtime {
             }
         }
 
+        /// <summary>
+        /// Like in CPython, a tuple or a string (or an instance of a subclass) is never a mapping for the purpose
+        /// of formatting, even though it is indexable. The same goes for bytes and bytearray when formatting bytes.
+        /// </summary>
+        private bool IsMapping()
+            => PythonOps.IsMappingType(DefaultContext.Default, _data)
+                && !(_data is PythonTuple or string or Extensible<string> || (_asBytes && _data is Bytes or ByteArray));
+
         private void CheckDataUsed() {
-            if (!PythonOps.IsMappingType(DefaultContext.Default, _data)) {
+            if (!IsMapping()) {
                 if ((!(_data is PythonTuple) && _dataIndex != 1) ||
                     (_data is PythonTuple && _dataIndex != ((PythonTuple)_data).__len__())) {
                     throw PythonOps.TypeError("not all arguments converted during {0} formatting", _asBytes ? "bytes" : "string");
