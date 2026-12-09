@@ -16,6 +16,14 @@ class OsTest(IronPythonTestCase):
         self.delete_files(self.temp_file)
         return super().tearDown()
 
+    def test_cpu_count(self):
+        cpus = os.cpu_count()
+        self.assertIsInstance(cpus, int)
+        self.assertGreater(cpus, 0)
+
+        import multiprocessing
+        self.assertEqual(multiprocessing.cpu_count(), cpus)
+
     def test_strerror(self):
         if is_windows:
             self.assertEqual(os.strerror(0), "No error")
